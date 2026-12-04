@@ -44,8 +44,11 @@ html,body{margin:0;background:var(--bg);color:var(--label)}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;
   font-size:17px;letter-spacing:-.41px;line-height:1.29;-webkit-font-smoothing:antialiased;
-  padding:env(safe-area-inset-top) 16px calc(100px + env(safe-area-inset-bottom));
+  /* Espacio abajo = barra de tabs (64) + su margen (8) + aire extra, más la zona segura del iPhone */
+  padding:env(safe-area-inset-top) 16px calc(160px + env(safe-area-inset-bottom));
 }
+/* Al enfocar un campo o saltar a un resultado, que no quede debajo de la barra de tabs */
+html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom));scroll-padding-top:calc(16px + env(safe-area-inset-top))}
 main{max-width:560px;margin:0 auto}
 button{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit}
 [hidden]{display:none!important}

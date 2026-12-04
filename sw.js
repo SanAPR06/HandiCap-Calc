@@ -1,4 +1,4 @@
-const CACHE = 'golf-hcp-v11';
+const CACHE = 'golf-hcp-v12';
 const FILES = ['./', './index.html', './courses.js', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
