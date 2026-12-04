@@ -52,9 +52,11 @@ html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom));scroll-padd
 main{max-width:560px;margin:0 auto}
 button{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit}
 [hidden]{display:none!important}
-section{display:none;animation:fadeIn .25s ease}
+:root{--spring:cubic-bezier(.3,1.45,.45,1)}
+section{display:none;animation:secIn .5s var(--spring)}
 section.on{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* Las pantallas entran deslizándose desde el lado del tab elegido */
+@keyframes secIn{from{opacity:0;transform:translateX(var(--dx,0px)) scale(.985)}to{opacity:1;transform:none}}
 .rounded{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
 
 /* Íconos estilo SF Symbols */
@@ -109,7 +111,6 @@ input[type=number]{-moz-appearance:textfield}
 .icon-btn{width:34px;height:34px;border-radius:50%;border:0;background:var(--fill);display:grid;place-items:center;color:var(--label2);flex:none}
 .icon-btn .i{width:17px;height:17px}
 .icon-btn.danger{color:var(--red)}
-.icon-btn:active{opacity:.6}
 .empty{padding:34px 20px;text-align:center;color:var(--label2);font-size:15px}
 .empty .i{width:40px;height:40px;color:var(--label3);margin-bottom:8px;stroke-width:1.4}
 
@@ -119,23 +120,24 @@ input[type=number]{-moz-appearance:textfield}
 .avatar.on{background:linear-gradient(180deg,#5FDB7E,#28B14A)}
 
 /* ===== Control segmentado (cápsula) ===== */
-.seg{display:flex;background:var(--fill);border-radius:999px;padding:3px;gap:2px}
+.seg{display:flex;background:var(--fill);border-radius:999px;padding:3px;gap:2px;position:relative;
+  touch-action:none;-webkit-user-select:none;user-select:none}
 .seg button{flex:1;border:0;background:none;border-radius:999px;padding:7px 10px;font-size:15px;font-weight:500;letter-spacing:-.24px;
-  transition:background .2s,box-shadow .2s}
-.seg button.on{background:var(--seg-thumb);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+  position:relative;z-index:1;transition:font-weight .2s,color .2s}
+.seg button.on{font-weight:600}
+.seg .pill{top:3px;bottom:3px;background:var(--seg-thumb);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.seg .pill.drag{--s:1.1}
 .seg-wrap{margin:16px 0 0}
 
 /* ===== Botón principal (cápsula) ===== */
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border:0;border-radius:999px;
   background:var(--tint);color:#fff;font-size:17px;font-weight:600;margin-top:20px;transition:transform .15s,opacity .15s}
-.btn:active{transform:scale(.97);opacity:.85}
 
 /* ===== Barra superior + selector de jugador ===== */
 .topbar{display:flex;align-items:center;justify-content:space-between;margin:12px 0 14px;position:relative}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
   border:.5px solid var(--glass-border);box-shadow:var(--shadow)}
 .who{display:flex;align-items:center;gap:9px;height:46px;padding:0 14px 0 5px;border-radius:999px;max-width:78%;text-align:left}
-.who:active{transform:scale(.97)}
 .who-txt{display:flex;flex-direction:column;min-width:0;line-height:1.1}
 .who-txt small{font-size:11px;color:var(--label2);letter-spacing:.06px}
 .who-txt b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -150,6 +152,8 @@ input[type=number]{-moz-appearance:textfield}
 .qitem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:9px 16px;text-align:left;position:relative;min-height:50px}
 .qitem + .qitem::before{content:"";position:absolute;top:0;left:57px;right:0;height:.5px;background:var(--sep)}
 .qitem:active{background:var(--fill)}
+.quick.closing{animation:popOut .18s ease-in forwards}
+@keyframes popOut{to{opacity:0;transform:scale(.92)}}
 .qitem .avatar{width:30px;height:30px;font-size:13px}
 .qitem .qn{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qitem .qi{font-weight:600;color:var(--label2);font-variant-numeric:tabular-nums}
@@ -177,6 +181,8 @@ input[type=number]{-moz-appearance:textfield}
 .sortbar .seg{flex:1}
 .dirbtn{display:flex;align-items:center;gap:5px;height:38px;padding:0 13px;border-radius:999px;border:0;background:var(--fill);
   font-size:14px;font-weight:600;white-space:nowrap;color:var(--label)}
+.dirbtn .i{transition:transform .6s var(--spring)}
+.dirbtn.up .i{transform:rotate(180deg)}
 
 /* ===== Barra de tabs flotante (Liquid Glass) ===== */
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));
@@ -196,6 +202,27 @@ nav.dragging button.on:not(.hov){color:var(--label)}
   -webkit-backdrop-filter:blur(3px) saturate(200%);backdrop-filter:blur(3px) saturate(200%)}
 @keyframes tabBounce{0%{transform:scale(1)}35%{transform:scale(.8)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
 nav button .i.bounce{animation:tabBounce .45s cubic-bezier(.3,1.4,.5,1)}
+
+/* ===== Animaciones con resorte en toda la app ===== */
+/* Al tocar: se hunde rápido y vuelve con rebote */
+.btn,.icon-btn,.dirbtn,.who,.textbtn,.qitem,.cell.tap,.danger-row,.quick-all,.brand,.dlg-btns button,.avatar{
+  transition:transform .5s var(--spring),opacity .2s,background .2s}
+.btn:active,.dlg-btns button:active,.quick-all:active,.danger-row:active{transform:scale(.96);transition-duration:.12s}
+.icon-btn:active,.textbtn:active,.brand:active{transform:scale(.86);transition-duration:.12s}
+.dirbtn:active,.who:active{transform:scale(.94);transition-duration:.12s}
+.cell.tap:active,.qitem:active{transform:scale(.98);transition-duration:.12s}
+/* Números que cambian: rebote */
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(.82);opacity:.35}65%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+.bump{animation:bump .6s var(--spring)}
+/* Listas: entran escalonadas */
+@keyframes itemIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.in{animation:itemIn .55s var(--spring) both;animation-delay:calc(var(--i,0) * 40ms)}
+/* Filas que aparecen (por ejemplo al pasar a 9 hoyos) */
+@keyframes rowIn{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+.reveal{animation:rowIn .5s var(--spring) both}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+}
 
 /* ===== Aviso tipo banner (arriba) ===== */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,-160%);opacity:0;
@@ -323,7 +350,7 @@ nav button .i.bounce{animation:tabBounce .45s cubic-bezier(.3,1.4,.5,1)}
       <button data-s="date" class="on">Fecha</button>
       <button data-s="hcp">Handicap</button>
     </div>
-    <button class="dirbtn" id="pDir"></button>
+    <button class="dirbtn" id="pDir"><svg class="i sm"><use href="#i-arrdown"/></svg><span id="pDirTxt"></span></button>
   </div>
   <div class="group" id="playerList" style="margin-top:12px"></div>
   <p class="gf">Tocá un jugador para seleccionarlo. Las rondas que cargues en Calcular se guardan a su nombre y su Index se calcula solo con sus rondas.</p>
@@ -364,7 +391,6 @@ nav button .i.bounce{animation:tabBounce .45s cubic-bezier(.3,1.4,.5,1)}
 </main>
 
 <nav class="glass">
-  <span class="pill" id="navPill" aria-hidden="true"></span>
   <button data-t="home" class="on"><svg class="i"><use href="#i-calc"/></svg>Calcular</button>
   <button data-t="rounds"><svg class="i"><use href="#i-list"/></svg>Rondas</button>
   <button data-t="course"><svg class="i"><use href="#i-flag"/></svg>Cancha</button>
@@ -392,6 +418,13 @@ const $ = id => document.getElementById(id);
 const r1 = n => Math.round(n * 10) / 10;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (name, cls = '') => `<svg class="i ${cls}"><use href="#i-${name}"/></svg>`;
+// Cambia un texto y, si cambió, lo hace rebotar
+function bumpText(el, txt) {
+  if (el.textContent === String(txt)) return;
+  el.textContent = txt;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+const replay = el => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; };
 
 // ---- Avisos (banner) y alertas propias, en lugar de alert/confirm/prompt del navegador ----
 let toastTimer;
@@ -503,7 +536,7 @@ const fmtDay = d => d ? new Date(d + 'T12:00').toLocaleDateString('es-VE', { day
 
 function render() {
   const { index, used, count, k, info } = compute();
-  $('idx').textContent = index === null ? '--' : index.toFixed(1);
+  bumpText($('idx'), index === null ? '--' : index.toFixed(1));
   $('idx').classList.toggle('empty-idx', index === null);
   $('idxSub').textContent = index === null
     ? `Necesitás al menos 3 rondas (tenés ${count})`
@@ -513,7 +546,7 @@ function render() {
   const me = activePlayer();
   $('heroName').textContent = $('roundsName').textContent = me.name;
   $('whoName').textContent = me.name;
-  $('whoAvatar').textContent = initial(me.name);
+  bumpText($('whoAvatar'), initial(me.name));
   renderPlayers();
 
   const list = sortedByDate(rounds.filter(r => r.playerId === active));
@@ -545,7 +578,8 @@ function renderPlayers() {
   const dirTxt = pSort.by === 'hcp'
     ? (pSort.desc ? 'Mayor a menor' : 'Menor a mayor')
     : (pSort.desc ? 'Más nuevos' : 'Más viejos');
-  $('pDir').innerHTML = icon(pSort.desc ? 'arrdown' : 'arrup', 'sm') + dirTxt;
+  $('pDir').classList.toggle('up', !pSort.desc);
+  $('pDirTxt').textContent = dirTxt;
   const list = players.map(p => ({ p, c: compute(p.id) }));
   const sign = pSort.desc ? -1 : 1;
   list.sort((a, b) => {
@@ -589,6 +623,7 @@ $('pAdd').onclick = () => {
   $('pName').value = '';
   $('pName').blur();
   setActive(id);
+  staggerIn($('playerList'));
   toast(`${name} agregado y seleccionado`);
 };
 $('pName').addEventListener('keydown', e => { if (e.key === 'Enter') $('pAdd').click(); });
@@ -636,11 +671,19 @@ function renderQuick() {
       <span class="qi rounded${i === null ? ' none' : ''}">${i === null ? 'sin Index' : i.toFixed(1)}</span>
       ${p.id === active ? icon('check', 'check') : '<span style="width:18px"></span>'}
     </button>`).join('');
+  staggerIn($('quickList'));
 }
-const closeQuick = () => { $('quick').hidden = true; };
+// Cierra el menú rápido con una animación corta
+const closeQuick = () => {
+  const q = $('quick');
+  if (q.hidden || q.classList.contains('closing')) return;
+  q.classList.add('closing');
+  setTimeout(() => { q.hidden = true; q.classList.remove('closing'); }, 170);
+};
 $('whoBtn').onclick = e => {
   e.stopPropagation();
-  if ($('quick').hidden) { renderQuick(); $('quick').hidden = false; } else closeQuick();
+  const q = $('quick');
+  if (q.hidden) { q.hidden = false; replay(q); renderQuick(); } else closeQuick();
 };
 $('quickList').onclick = e => {
   const b = e.target.closest('[data-q]');
@@ -665,8 +708,12 @@ document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
   $('lSlope').textContent = nine ? 'Slope (9)' : 'Slope';
   $('rScore').placeholder = nine ? '45' : '85';
   $('rCR').placeholder = nine ? '35.6' : '71.2';
+  const wasHidden = $('idxBox').hidden;
   $('idxBox').hidden = !nine;
   fillRound();
+  // Las filas que aparecen al pasar a 9 hoyos entran con resorte
+  if (nine && wasHidden) ['rNineBox', 'idxBox'].forEach(id => { const el = $(id); if (!el.hidden) { el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal'); } });
+  ['lScore', 'lCR', 'lSlope'].forEach(id => { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); });
 });
 
 // ---- Canchas cargadas ----
@@ -751,6 +798,7 @@ $('addBtn').onclick = () => {
   save(rounds);
   const box = $('lastDiff');
   box.hidden = false;
+  replay(box);
   box.innerHTML = extra.pending
     ? `<small>Diferencial de 9 hoyos</small><b class="rounded">${extra.d9.toFixed(1)}</b><div class="note2">Pendiente: se une con otra ronda de 9 o con tu Index</div>`
     : holes === 9
@@ -798,10 +846,10 @@ function updateCourse() {
   const idx = parseFloat($('cIdx').value), slope = parseFloat($('cSlope').value);
   const cr = parseFloat($('cCR').value), par = parseFloat($('cPar').value);
   const allow = parseFloat($('cAllow').value) || 100;
-  if ([idx, slope, cr, par].some(isNaN)) { $('cOut').textContent = '--'; $('cSub').textContent = 'Completá el Index y la cancha'; return; }
+  if ([idx, slope, cr, par].some(isNaN)) { bumpText($('cOut'), '--'); $('cSub').textContent = 'Completá el Index y la cancha'; return; }
   const ch = Math.round(idx * (slope / 113) + (cr - par));
   const ph = Math.round(ch * allow / 100);
-  $('cOut').textContent = ph;
+  bumpText($('cOut'), ph);
   $('cSub').textContent = `Course Handicap ${ch} · ${allow}%`;
 }
 ['cIdx', 'cSlope', 'cCR', 'cPar', 'cAllow'].forEach(id => $(id).addEventListener('input', updateCourse));
@@ -828,66 +876,99 @@ $('cCourse').onchange = () => {
 $('cTee').onchange = fillCourseTab;
 fillCourseTab();
 
-// ---- Barra de tabs: burbuja deslizante + arrastrar el dedo para cambiar de tab ----
-const nav = document.querySelector('nav'), pill = $('navPill');
-const navBtns = [...nav.querySelectorAll('button')];
-let curTab = 'home';
-function placePill(btn, animate = true) {
-  if (!animate) pill.style.transition = 'none';
-  pill.style.width = btn.offsetWidth + 'px';
-  pill.style.setProperty('--x', btn.offsetLeft + 'px');
-  if (!animate) { pill.offsetWidth; pill.style.transition = ''; }
+// ---- Burbuja deslizante reutilizable: barra de tabs y controles segmentados ----
+// Se desliza con resorte hasta el botón marcado .on. Se puede arrastrar con el dedo:
+// la burbuja sigue al dedo como una lupa y al soltar se toca el botón más cercano.
+function makeGlider(box, inset) {
+  const pill = document.createElement('span');
+  pill.className = 'pill';
+  pill.setAttribute('aria-hidden', 'true');
+  box.prepend(pill);
+  const btns = [...box.querySelectorAll(':scope > button')];
+  let drag = null, suppress = false, bypass = false;
+  const onBtn = () => btns.find(b => b.classList.contains('on')) || btns[0];
+  function place(animate = true) {
+    const btn = onBtn();
+    if (!btn.offsetWidth) return; // pantalla oculta: se ubica cuando aparece
+    if (!animate) pill.style.transition = 'none';
+    pill.style.width = btn.offsetWidth + 'px';
+    pill.style.setProperty('--x', btn.offsetLeft + 'px');
+    if (!animate) { pill.offsetWidth; pill.style.transition = ''; }
+  }
+  const nearest = x => btns.reduce((best, b) => {
+    const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2));
+    return d < best.d ? { b, d } : best;
+  }, { b: btns[0], d: Infinity }).b;
+  function follow(x) {
+    const br = box.getBoundingClientRect(), w = pill.offsetWidth;
+    pill.style.setProperty('--x', Math.min(Math.max(x - br.left - w / 2, inset), br.width - inset - w) + 'px');
+    const near = nearest(x);
+    btns.forEach(b => b.classList.toggle('hov', b === near));
+  }
+  box.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    drag = { id: e.pointerId };
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    box.classList.add('dragging');
+    pill.classList.add('drag');
+    follow(e.clientX);
+  });
+  box.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) follow(e.clientX); });
+  function end(e, cancel) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    box.classList.remove('dragging');
+    pill.classList.remove('drag');
+    btns.forEach(b => b.classList.remove('hov'));
+    // Bloquear el click nativo que llega después del gesto y tocar nosotros el botón elegido
+    suppress = true; setTimeout(() => suppress = false, 350);
+    if (!cancel) { bypass = true; nearest(e.clientX).click(); bypass = false; }
+    place();
+  }
+  box.addEventListener('pointerup', e => end(e, false));
+  box.addEventListener('pointercancel', e => end(e, true));
+  box.addEventListener('click', e => { if (suppress && !bypass) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // Se reubica sola cuando cambia el botón marcado o el tamaño (por ejemplo al mostrarse la pantalla)
+  new MutationObserver(() => { if (!drag) place(); }).observe(box, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  new ResizeObserver(() => { if (!drag) place(false); }).observe(box);
+  place(false);
 }
+
+// Entrada escalonada de los elementos de una lista
+function staggerIn(container) {
+  [...container.children].forEach((c, i) => {
+    c.classList.remove('in'); c.style.setProperty('--i', Math.min(i, 12));
+    void c.offsetWidth; c.classList.add('in');
+  });
+}
+
+// ---- Barra de tabs ----
+const nav = document.querySelector('nav');
+const navBtns = [...nav.querySelectorAll(':scope > button')];
+const tabOrder = navBtns.map(b => b.dataset.t);
+let curTab = 'home';
 function showTab(t) {
   closeQuick();
   const btn = navBtns.find(b => b.dataset.t === t);
   navBtns.forEach(x => x.classList.toggle('on', x === btn));
-  placePill(btn);
   if (t !== curTab) {
     const ic = btn.querySelector('.i');
-    ic.classList.remove('bounce'); ic.getBoundingClientRect(); ic.classList.add('bounce');
+    ic.classList.remove('bounce'); void ic.offsetWidth; ic.classList.add('bounce');
+    // La pantalla nueva entra desde el lado hacia donde te moviste
+    const dir = tabOrder.indexOf(t) > tabOrder.indexOf(curTab) ? 1 : -1;
+    document.documentElement.style.setProperty('--dx', dir * 30 + 'px');
     document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 's-' + t));
     window.scrollTo(0, 0);
+    if (t === 'rounds') staggerIn($('roundList'));
+    if (t === 'players') staggerIn($('playerList'));
   }
   curTab = t;
 }
-// Botón más cercano a una posición horizontal del dedo
-const nearestBtn = x => navBtns.reduce((best, b) => {
-  const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2));
-  return d < best.d ? { b, d } : best;
-}, { b: navBtns[0], d: Infinity }).b;
-function pillFollow(x) {
-  const nr = nav.getBoundingClientRect(), w = pill.offsetWidth;
-  const left = Math.min(Math.max(x - nr.left - w / 2, 5), nr.width - 5 - w);
-  pill.style.setProperty('--x', left + 'px');
-  const near = nearestBtn(x);
-  navBtns.forEach(b => b.classList.toggle('hov', b === near));
-}
-let drag = null, suppressClick = false;
-nav.addEventListener('pointerdown', e => {
-  drag = { id: e.pointerId };
-  try { nav.setPointerCapture(e.pointerId); } catch {}
-  nav.classList.add('dragging');
-  pill.classList.add('drag');
-  pillFollow(e.clientX);
-});
-nav.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) pillFollow(e.clientX); });
-function endDrag(e, cancel) {
-  if (!drag || e.pointerId !== drag.id) return;
-  drag = null;
-  nav.classList.remove('dragging');
-  pill.classList.remove('drag');
-  navBtns.forEach(b => b.classList.remove('hov'));
-  suppressClick = true; setTimeout(() => suppressClick = false, 350);
-  showTab(cancel ? curTab : nearestBtn(e.clientX).dataset.t);
-}
-nav.addEventListener('pointerup', e => endDrag(e, false));
-nav.addEventListener('pointercancel', e => endDrag(e, true));
-// Teclado / accesibilidad: el click normal sigue funcionando
-navBtns.forEach(b => b.onclick = () => { if (!suppressClick) showTab(b.dataset.t); });
-window.addEventListener('resize', () => { if (!drag) placePill(navBtns.find(b => b.dataset.t === curTab), false); });
-placePill(navBtns[0], false);
-window.addEventListener('load', () => { if (!drag) placePill(navBtns.find(b => b.dataset.t === curTab), false); });
+navBtns.forEach(b => b.onclick = () => showTab(b.dataset.t));
+
+makeGlider(nav, 5);
+makeGlider($('seg'), 3);
+makeGlider($('pSort'), 3);
 
 $('rDate').value = new Date().toISOString().slice(0, 10);
 setActive(active);
