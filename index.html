@@ -180,12 +180,22 @@ input[type=number]{-moz-appearance:textfield}
 
 /* ===== Barra de tabs flotante (Liquid Glass) ===== */
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));
-  width:calc(100% - 32px);max-width:440px;height:64px;display:flex;padding:5px;border-radius:999px;z-index:10}
+  width:calc(100% - 32px);max-width:440px;height:64px;display:flex;padding:5px;border-radius:999px;z-index:10;
+  touch-action:none;-webkit-user-select:none;user-select:none}
 nav button{flex:1;border:0;background:none;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:1px;color:var(--label);font-size:10px;font-weight:600;letter-spacing:.1px;transition:background .25s,color .25s}
+  gap:1px;color:var(--label);font-size:10px;font-weight:600;letter-spacing:.1px;transition:color .25s;position:relative;z-index:1}
 nav button .i{width:25px;height:25px}
-nav button.on{color:var(--tint-text);background:var(--fill)}
-nav button:active{transform:scale(.94)}
+nav button.on,nav button.hov{color:var(--tint-text)}
+nav.dragging button.on:not(.hov){color:var(--label)}
+/* Burbuja de selección: se desliza con resorte y se agranda como lupa al arrastrar */
+.pill{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:var(--fill);z-index:0;pointer-events:none;
+  transform:translateX(var(--x,0px)) scale(var(--s,1));
+  transition:transform .55s cubic-bezier(.3,1.45,.45,1),width .55s cubic-bezier(.3,1.45,.45,1),background .25s,box-shadow .25s}
+.pill.drag{--s:1.22;transition:transform .14s ease-out,width .3s ease,background .2s,box-shadow .2s;
+  background:var(--glass-strong);box-shadow:0 6px 22px rgba(0,0,0,.18),inset 0 0 0 .5px var(--glass-border),inset 0 1px 1px rgba(255,255,255,.5);
+  -webkit-backdrop-filter:blur(3px) saturate(200%);backdrop-filter:blur(3px) saturate(200%)}
+@keyframes tabBounce{0%{transform:scale(1)}35%{transform:scale(.8)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+nav button .i.bounce{animation:tabBounce .45s cubic-bezier(.3,1.4,.5,1)}
 
 /* ===== Aviso tipo banner (arriba) ===== */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,-160%);opacity:0;
@@ -354,6 +364,7 @@ nav button:active{transform:scale(.94)}
 </main>
 
 <nav class="glass">
+  <span class="pill" id="navPill" aria-hidden="true"></span>
   <button data-t="home" class="on"><svg class="i"><use href="#i-calc"/></svg>Calcular</button>
   <button data-t="rounds"><svg class="i"><use href="#i-list"/></svg>Rondas</button>
   <button data-t="course"><svg class="i"><use href="#i-flag"/></svg>Cancha</button>
@@ -817,13 +828,66 @@ $('cCourse').onchange = () => {
 $('cTee').onchange = fillCourseTab;
 fillCourseTab();
 
+// ---- Barra de tabs: burbuja deslizante + arrastrar el dedo para cambiar de tab ----
+const nav = document.querySelector('nav'), pill = $('navPill');
+const navBtns = [...nav.querySelectorAll('button')];
+let curTab = 'home';
+function placePill(btn, animate = true) {
+  if (!animate) pill.style.transition = 'none';
+  pill.style.width = btn.offsetWidth + 'px';
+  pill.style.setProperty('--x', btn.offsetLeft + 'px');
+  if (!animate) { pill.offsetWidth; pill.style.transition = ''; }
+}
 function showTab(t) {
   closeQuick();
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
-  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 's-' + t));
-  window.scrollTo(0, 0);
+  const btn = navBtns.find(b => b.dataset.t === t);
+  navBtns.forEach(x => x.classList.toggle('on', x === btn));
+  placePill(btn);
+  if (t !== curTab) {
+    const ic = btn.querySelector('.i');
+    ic.classList.remove('bounce'); ic.getBoundingClientRect(); ic.classList.add('bounce');
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 's-' + t));
+    window.scrollTo(0, 0);
+  }
+  curTab = t;
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+// Botón más cercano a una posición horizontal del dedo
+const nearestBtn = x => navBtns.reduce((best, b) => {
+  const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2));
+  return d < best.d ? { b, d } : best;
+}, { b: navBtns[0], d: Infinity }).b;
+function pillFollow(x) {
+  const nr = nav.getBoundingClientRect(), w = pill.offsetWidth;
+  const left = Math.min(Math.max(x - nr.left - w / 2, 5), nr.width - 5 - w);
+  pill.style.setProperty('--x', left + 'px');
+  const near = nearestBtn(x);
+  navBtns.forEach(b => b.classList.toggle('hov', b === near));
+}
+let drag = null, suppressClick = false;
+nav.addEventListener('pointerdown', e => {
+  drag = { id: e.pointerId };
+  try { nav.setPointerCapture(e.pointerId); } catch {}
+  nav.classList.add('dragging');
+  pill.classList.add('drag');
+  pillFollow(e.clientX);
+});
+nav.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) pillFollow(e.clientX); });
+function endDrag(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag = null;
+  nav.classList.remove('dragging');
+  pill.classList.remove('drag');
+  navBtns.forEach(b => b.classList.remove('hov'));
+  suppressClick = true; setTimeout(() => suppressClick = false, 350);
+  showTab(cancel ? curTab : nearestBtn(e.clientX).dataset.t);
+}
+nav.addEventListener('pointerup', e => endDrag(e, false));
+nav.addEventListener('pointercancel', e => endDrag(e, true));
+// Teclado / accesibilidad: el click normal sigue funcionando
+navBtns.forEach(b => b.onclick = () => { if (!suppressClick) showTab(b.dataset.t); });
+window.addEventListener('resize', () => { if (!drag) placePill(navBtns.find(b => b.dataset.t === curTab), false); });
+placePill(navBtns[0], false);
+window.addEventListener('load', () => { if (!drag) placePill(navBtns.find(b => b.dataset.t === curTab), false); });
 
 $('rDate').value = new Date().toISOString().slice(0, 10);
 setActive(active);
